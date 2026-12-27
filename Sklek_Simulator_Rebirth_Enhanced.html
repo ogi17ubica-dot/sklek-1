@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sklek Simulator: Rebirth</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #000000;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #facc15;
+      --red: #ef4444;
+      --green: #22c55e;
+      --cyan: #38bdf8;
+      --purple: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at top, #1e293b 0%, #090d16 70%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .comic-bg {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1.25px, transparent 1.25px);
+      background-size: 16px 16px;
+    }
+
+    .app {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .comic-card {
+      background: var(--panel);
+      border: 3px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 6px 6px 0 var(--border);
+    }
+
+    .header {
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 3vw, 2rem);
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--gold);
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .title-wrap p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .stat-pill {
+      background: var(--panel-2);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn {
+      border: 3px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 16px;
+      font-weight: 900;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 4px 4px 0 var(--border);
+      transition: transform 0.08s ease, filter 0.15s ease;
+      color: #0f172a;
+      background: var(--gold);
+      font-size: 0.9rem;
+    }
+
+    .btn:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0 var(--border);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: 2px 2px 0 var(--border);
+    }
+
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-cyan { background: var(--cyan); color: #082f49; }
+    .btn-purple { background: var(--purple); color: #ffffff; }
+    .btn-red { background: var(--red); color: #ffffff; }
+    .btn-ghost { background: #334155; color: #f8fafc; }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .grid-main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .arena {
+      position: relative;
+      padding: 16px;
+      min-height: 430px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      cursor: pointer;
+      background: linear-gradient(180deg, #1d2b45 0%, #111827 68%, #26211d 68%, #181412 100%);
+    }
+
+    .arena-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      z-index: 3;
+      flex-wrap: wrap;
+    }
+
+    .rank-badge {
+      background: #0f172a;
+      border: 2px solid #000;
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-weight: 900;
+      font-size: 0.85rem;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .bonus-strip {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .bonus-tag {
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px solid #000;
+      border-radius: 10px;
+      padding: 4px 9px;
+      color: #e2e8f0;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 270px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    .aura-ring {
+      position: absolute;
+      width: 240px;
+      height: 120px;
+      border-radius: 999px;
+      filter: blur(18px);
+      opacity: 0.45;
+      bottom: 26px;
+      pointer-events: none;
+      transition: all 0.35s ease;
+    }
+
+    .character-svg {
+      width: min(360px, 88%);
+      height: auto;
+      transform-origin: center bottom;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+      filter: drop-shadow(0 12px 0 rgba(0, 0, 0, 0.45));
+    }
+
+    .character-svg.push-down {
+      transform: translateY(34px) scale(1.04, 0.92);
+    }
+
+    .equipped-pets-stage {
+      position: absolute;
+      right: 10px;
+      top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .stage-pet {
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid #000;
+      border-radius: 12px;
+      padding: 5px 9px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      box-shadow: 3px 3px 0 #000;
+      animation: petFloat 2.2s ease-in-out infinite;
+    }
+
+    .stage-pet:nth-child(2) { animation-delay: 0.4s; }
+    .stage-pet:nth-child(3) { animation-delay: 0.8s; }
+
+    @keyframes petFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .floating-text {
+      position: absolute;
+      font-weight: 900;
+      font-size: 1rem;
+      color: var(--gold);
+      text-shadow: 2px 2px 0 #000, -1px -1px 0 #000;
+      pointer-events: none;
+      z-index: 10;
+      animation: floatUp 0.85s ease-out forwards;
+      white-space: nowrap;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+      100% { opacity: 0; transform: translate(-50%, -68px) scale(1.12); }
+    }
+
+    .arena-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 3;
+    }
+
+    .push-btn {
+      flex: 1;
+      min-width: 190px;
+      padding: 14px 18px;
+      font-size: 1.05rem;
+    }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 10px;
+    }
+
+    .tab-btn {
+      border: 2px solid #000;
+      border-radius: 12px;
+      padding: 9px 6px;
+      font-weight: 900;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      background: #0f172a;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--gold);
+      color: #0f172a;
+      box-shadow: 3px 3px 0 #000;
+    }
+
+    .panel-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .item-card {
+      background: var(--panel-2);
+      border: 2px solid #000;
+      border-radius: 14px;
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .item-title {
+      font-weight: 900;
+      font-size: 0.95rem;
+    }
+
+    .item-desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .rebirth-box {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(239, 68, 68, 0.18));
+      border: 2px solid #000;
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      background: #090d16;
+      border: 2px solid #000;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #a855f7, #facc15);
+      transition: width 0.25s ease;
+    }
+
+    .eggs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 560px) {
+      .eggs-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .egg-card {
+      background: var(--panel-2);
+      border: 2px solid #000;
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .egg-emoji {
+      font-size: 1.9rem;
+    }
+
+    .pets-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .pet-card {
+      background: #0f172a;
+      border: 2px solid #000;
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .pet-card.equipped {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.35);
+    }
+
+    .rarity-common { color: #cbd5e1; }
+    .rarity-rare { color: #38bdf8; }
+    .rarity-epic { color: #c084fc; }
+    .rarity-legendary { color: #facc15; }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #0f172a;
+      color: #f8fafc;
+      border: 3px solid #000;
+      border-radius: 14px;
+      padding: 10px 16px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      box-shadow: 4px 4px 0 #000;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+
+    .extra-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    @media (max-width:700px) { .extra-grid { grid-template-columns:1fr; } }
+    .extra-panel { padding:14px; display:flex; flex-direction:column; gap:10px; }
+    .extra-title { font-weight:900; color:var(--gold); font-size:1rem; }
+    .daily-row, .achievement-row { background:var(--panel-2); border:2px solid #000; border-radius:12px; padding:10px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .achievement-row.done { border-color:var(--green); }
+    .achievement-list { display:flex; flex-direction:column; gap:7px; }
+    .mini-muted { color:var(--muted); font-size:.76rem; }
+    .combo-value { font-size:1.35rem; font-weight:1000; color:var(--cyan); }
+    .footer-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 16px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body class="comic-bg">
+  <div class="app">
+    <header class="comic-card header">
+      <div class="title-wrap">
+        <h1>💪 Sklek Simulator: Rebirth</h1>
+        <p>Klikni na arenu, pritisni <strong>Space</strong> ili koristi dugme za sklekove!</p>
+      </div>
+      <div class="stats-bar">
+        <div class="stat-pill">🪙 <span id="coinsText">0</span></div>
+        <div class="stat-pill">💪 <span id="strengthText">0</span></div>
+        <div class="stat-pill">♻️ Rebirth: <span id="rebirthText">0</span></div>
+        <div class="stat-pill">🏋️ Sklekovi: <span id="pushupsText">0</span></div>
+      </div>
+    </header>
+
+    <main class="grid-main">
+      <!-- ARENA -->
+      <section class="comic-card arena" id="arena" aria-label="Arena za sklekove">
+        <div class="arena-top">
+          <div class="rank-badge" id="rankBadge">Forma: Početnik</div>
+          <div class="bonus-strip">
+            <span class="bonus-tag" id="strBonusTag">Snaga bonus: +0%</span>
+            <span class="bonus-tag" id="coinBonusTag">Novčići bonus: +0%</span>
+            <span class="bonus-tag" id="autoTag">Auto: 0/s</span>
+          </div>
+        </div>
+
+        <div class="stage">
+          <div class="aura-ring" id="auraRing"></div>
+
+          <!-- SVG LIK KOJI MENJA MIŠIĆNU GRAĐU PREMA REBIRTH NIVOU -->
+          <svg class="character-svg" id="characterSvg" viewBox="0 0 380 210" xmlns="http://www.w3.org/2000/svg">
+            <!-- Senka na podu -->
+            <ellipse cx="190" cy="186" rx="135" ry="16" fill="rgba(0,0,0,0.45)" />
+
+            <!-- Noge -->
+            <path d="M88 152 L44 176 L56 184 L106 164 Z" fill="#1e293b" stroke="#000" stroke-width="5" stroke-linejoin="round" />
+            <path d="M106 154 L66 178 L78 186 L124 166 Z" fill="#334155" stroke="#000" stroke-width="5" stroke-linejoin="round" />
+
+            <!-- Torzo (širi se sa rebirth-om) -->
+            <ellipse id="torsoShape" cx="176" cy="138" rx="74" ry="30" fill="#f59e0b" stroke="#000" stroke-width="5" />
+            <!-- Trbušnjaci / detalj -->
+            <path id="absDetail" d="M134 134 Q176 152 218 134" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round" opacity="0.55" />
+
+            <!-- Ruke -->
+            <path id="armBack" d="M210 132 L252 178 L236 184 L194 146 Z" fill="#d97706" stroke="#000" stroke-width="5" stroke-linejoin="round" />
+            <path id="armFront" d="M224 128 L274 176 L256 184 L204 144 Z" fill="#fbbf24" stroke="#000" stroke-width="5" stroke-linejoin="round" />
+
+            <!-- Glava -->
+            <g id="headGroup" transform="translate(256, 108)">
+              <circle cx="0" cy="0" r="24" fill="#fde68a" stroke="#000" stroke-width="5" />
+              <!-- Traka oko glave -->
+              <rect x="-24" y="-11" width="48" height="10" rx="4" id="headband" fill="#ef4444" stroke="#000" stroke-width="3.5" />
+              <!-- Oči -->
+              <circle cx="10" cy="2" r="3.5" fill="#000" />
+              <!-- Fokus izraz -->
+              <path d="M5 12 Q12 15 18 11" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" />
+            </g>
+          </svg>
+
+          <!-- Opremljeni petovi pored lika -->
+          <div class="equipped-pets-stage" id="equippedPetsStage"></div>
+        </div>
+
+        <div class="arena-controls">
+          <button class="btn btn-green push-btn" id="pushBtn" type="button">💪 URADI SKLEK!</button>
+          <button class="btn btn-ghost" id="soundBtn" type="button">🔊 Zvuk: UKLJUČEN</button>
+        </div>
+      </section>
+
+      <!-- DESNI PANEL: SHOP / REBIRTH / JAJA -->
+      <section class="comic-card right-col">
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="shop" type="button">🛒 Shop</button>
+          <button class="tab-btn" data-tab="rebirth" type="button">♻️ Rebirth</button>
+          <button class="tab-btn" data-tab="eggs" type="button">🥚 Jaja & Petovi</button>
+        </div>
+
+        <!-- TAB 1: SHOP -->
+        <div class="panel-body" id="tab-shop">
+          <div class="item-card">
+            <div>
+              <div class="item-title">💪 Snaga po skleku (Nv. <span id="strLvl">1</span>)</div>
+              <div class="item-desc">Povećava osnovnu snagu po skleku.</div>
+            </div>
+            <button class="btn" id="buyStrBtn" type="button">🪙 25</button>
+          </div>
+
+          <div class="item-card">
+            <div>
+              <div class="item-title">🪙 Novčići po skleku (Nv. <span id="coinLvl">1</span>)</div>
+              <div class="item-desc">Povećava zaradu novčića po skleku.</div>
+            </div>
+            <button class="btn" id="buyCoinBtn" type="button">🪙 30</button>
+          </div>
+
+          <div class="item-card">
+            <div>
+              <div class="item-title">🤖 Auto-sklek (Nv. <span id="autoLvl">0</span>)</div>
+              <div class="item-desc">Automatski radi sklekove svake sekunde.</div>
+            </div>
+            <button class="btn btn-cyan" id="buyAutoBtn" type="button">🪙 120</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: REBIRTH -->
+        <div class="panel-body" id="tab-rebirth" style="display:none;">
+          <div class="rebirth-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <strong style="font-size:1.05rem;">♻️ Evolucija lika (Rebirth)</strong>
+              <span id="rebirthMultText" style="color:#facc15; font-weight:900;">x1.00 snaga</span>
+            </div>
+            <div class="item-desc" id="rebirthDesc">
+              Resetuje snagu i nadogradnje, ali trajno povećava multiplikator i menja mišićnu građu lika.
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="rebirthProgress"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:0.82rem; font-weight:800;">
+              <span>Potrebna snaga:</span>
+              <span id="rebirthReqText">0 / 250</span>
+            </div>
+            <button class="btn btn-purple" id="rebirthBtn" type="button" disabled>♻️ IZVRŠI REBIRTH</button>
+          </div>
+
+          <div class="item-card" style="flex-direction:column; align-items:flex-start;">
+            <div class="item-title">Putanja evolucije</div>
+            <div class="item-desc">
+              0: Početnik • 1: Rekreativac • 2: Sportista • 3: Bodibilder • 4: Titan • 5+: Bog Snage
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: JAJA & PETOVI -->
+        <div class="panel-body" id="tab-eggs" style="display:none;">
+          <div class="eggs-grid">
+            <div class="egg-card">
+              <div class="egg-emoji">🥚</div>
+              <div class="item-title">Obično jaje</div>
+              <div class="item-desc">Do +20% bonus</div>
+              <button class="btn" id="eggCommonBtn" type="button">🪙 150</button>
+            </div>
+            <div class="egg-card">
+              <div class="egg-emoji">🥇</div>
+              <div class="item-title">Zlatno jaje</div>
+              <div class="item-desc">Do +45% bonus</div>
+              <button class="btn" id="eggGoldBtn" type="button">🪙 600</button>
+            </div>
+            <div class="egg-card">
+              <div class="egg-emoji">🔮</div>
+              <div class="item-title">Mitsko jaje</div>
+              <div class="item-desc">Do +100% bonus</div>
+              <button class="btn btn-purple" id="eggMythicBtn" type="button">🪙 2500</button>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+            <strong style="font-size:0.92rem;">🐾 Inventar petova (max 3 opremljena)</strong>
+            <span id="equippedCountText" style="font-size:0.8rem; color:var(--gold); font-weight:800;">0 / 3</span>
+          </div>
+          <div class="pets-list" id="petsList"></div>
+        </div>
+      </section>
+    </main>
+
+    <section class="extra-grid">
+      <div class="comic-card extra-panel">
+        <div class="extra-title">🎁 Dnevna nagrada</div>
+        <div class="daily-row">
+          <div><strong id="dailyTitle">Dnevni bonus</strong><div class="mini-muted" id="dailyDesc">Vrati se svakog dana po nagradu!</div></div>
+          <button class="btn btn-green" id="dailyBtn" type="button">Preuzmi</button>
+        </div>
+        <div class="mini-muted">Nagrada raste sa uzastopnim danima prijavljivanja.</div>
+        <div class="daily-row"><span>🔥 Trenutni niz</span><strong id="streakText">0 dana</strong></div>
+      </div>
+      <div class="comic-card extra-panel">
+        <div class="extra-title">🏆 Dostignuća</div>
+        <div class="daily-row"><div><strong>⚡ Kombinacija</strong><div class="mini-muted">Brzo klikći za veći combo bonus.</div></div><div class="combo-value" id="comboText">x0</div></div>
+        <div class="daily-row"><span>💥 Kritični sklekovi</span><strong id="critText">0</strong></div>
+        <div class="achievement-list" id="achievementList"></div>
+      </div>
+    </section>
+
+    <footer class="comic-card footer-actions">
+      <span>Čuvanje: automatski u pregledaču (localStorage)</span>
+      <button class="btn btn-red" id="resetBtn" type="button" style="padding:7px 12px; font-size:0.78rem;">
+        🗑️ Resetuj napredak
+      </button>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'sklek_simulator_rebirth_save_v1';
+
+      const RANKS = [
+        { name: 'Početnik', color: '#f59e0b', aura: '#f59e0b', scaleX: 1.0, scaleY: 1.0 },
+        { name: 'Rekreativac', color: '#38bdf8', aura: '#38bdf8', scaleX: 1.06, scaleY: 1.05 },
+        { name: 'Sportista', color: '#22c55e', aura: '#22c55e', scaleX: 1.12, scaleY: 1.10 },
+        { name: 'Bodibilder', color: '#ef4444', aura: '#ef4444', scaleX: 1.18, scaleY: 1.16 },
+        { name: 'Titan', color: '#a855f7', aura: '#a855f7', scaleX: 1.24, scaleY: 1.22 },
+        { name: 'Bog Snage', color: '#facc15', aura: '#facc15', scaleX: 1.30, scaleY: 1.28 }
+      ];
+
+      const PET_TEMPLATES = [
+        { id: 'hamster', name: 'Hrčak Teg', emoji: '🐹', rarity: 'common', rLabel: 'Običan', type: 'str', bonus: 8 },
+        { id: 'piggy', name: 'Kasica', emoji: '🐷', rarity: 'common', rLabel: 'Običan', type: 'coin', bonus: 10 },
+        { id: 'fox', name: 'Lisica', emoji: '🦊', rarity: 'rare', rLabel: 'Retki', type: 'both', bonus: 12 },
+        { id: 'bull', name: 'Bik', emoji: '🐂', rarity: 'rare', rLabel: 'Retki', type: 'str', bonus: 24 },
+        { id: 'owl', name: 'Zlatna Sova', emoji: '🦉', rarity: 'epic', rLabel: 'Epski', type: 'coin', bonus: 38 },
+        { id: 'gorilla', name: 'Gorila', emoji: '🦍', rarity: 'epic', rLabel: 'Epski', type: 'str', bonus: 45 },
+        { id: 'dragon', name: 'Zmaj', emoji: '🐉', rarity: 'legendary', rLabel: 'Legenda', type: 'both', bonus: 75 },
+        { id: 'phoenix', name: 'Feniks', emoji: '🔥', rarity: 'legendary', rLabel: 'Legenda', type: 'str', bonus: 100 },
+        { id: 'unicorn', name: 'Jednorog', emoji: '🦄', rarity: 'legendary', rLabel: 'Legenda', type: 'both', bonus: 90 },
+        { id: 'tiger', name: 'Tigar', emoji: '🐯', rarity: 'epic', rLabel: 'Epski', type: 'str', bonus: 58 },
+        { id: 'robot', name: 'Robot', emoji: '🤖', rarity: 'rare', rLabel: 'Retki', type: 'coin', bonus: 28 },
+        { id: 'meteor', name: 'Kosmički meteor', emoji: '☄️', rarity: 'legendary', rLabel: 'Legenda', type: 'both', bonus: 125 }
+      ];
+
+      const EGG_CONFIG = {
+        common: {
+          cost: 150,
+          pool: [
+            { tpl: 'hamster', w: 55 },
+            { tpl: 'piggy', w: 35 },
+            { tpl: 'fox', w: 10 }
+          ]
+        },
+        gold: {
+          cost: 600,
+          pool: [
+            { tpl: 'fox', w: 40 },
+            { tpl: 'bull', w: 35 },
+            { tpl: 'owl', w: 20 },
+            { tpl: 'gorilla', w: 5 },
+            { tpl: 'robot', w: 8 },
+            { tpl: 'tiger', w: 7 }
+          ]
+        },
+        mythic: {
+          cost: 2500,
+          pool: [
+            { tpl: 'gorilla', w: 40 },
+            { tpl: 'owl', w: 25 },
+            { tpl: 'dragon', w: 23 },
+            { tpl: 'phoenix', w: 12 },
+            { tpl: 'unicorn', w: 8 },
+            { tpl: 'meteor', w: 4 }
+          ]
+        }
+      };
+
+      function defaultState() {
+        return {
+          coins: 0,
+          strength: 0,
+          rebirths: 0,
+          pushups: 0,
+          strLvl: 1,
+          coinLvl: 1,
+          autoLvl: 0,
+          soundOn: true,
+          pets: [],
+          equippedPetIds: [],
+          dailyClaimDate: '',
+          dailyStreak: 0,
+          crits: 0,
+          claimedAchievements: []
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          const base = defaultState();
+          return {
+            ...base,
+            ...parsed,
+            coins: Number.isFinite(parsed.coins) ? Math.max(0, parsed.coins) : 0,
+            strength: Number.isFinite(parsed.strength) ? Math.max(0, parsed.strength) : 0,
+            rebirths: Number.isFinite(parsed.rebirths) ? Math.max(0, Math.floor(parsed.rebirths)) : 0,
+            pushups: Number.isFinite(parsed.pushups) ? Math.max(0, Math.floor(parsed.pushups)) : 0,
+            strLvl: Number.isFinite(parsed.strLvl) ? Math.max(1, Math.floor(parsed.strLvl)) : 1,
+            coinLvl: Number.isFinite(parsed.coinLvl) ? Math.max(1, Math.floor(parsed.coinLvl)) : 1,
+            autoLvl: Number.isFinite(parsed.autoLvl) ? Math.max(0, Math.floor(parsed.autoLvl)) : 0,
+            pets: Array.isArray(parsed.pets) ? parsed.pets : [],
+            equippedPetIds: Array.isArray(parsed.equippedPetIds) ? parsed.equippedPetIds.slice(0, 3) : [],
+            dailyClaimDate: typeof parsed.dailyClaimDate === 'string' ? parsed.dailyClaimDate : '',
+            dailyStreak: Number.isFinite(parsed.dailyStreak) ? Math.max(0, Math.floor(parsed.dailyStreak)) : 0,
+            crits: Number.isFinite(parsed.crits) ? Math.max(0, Math.floor(parsed.crits)) : 0,
+            claimedAchievements: Array.isArray(parsed.claimedAchievements) ? parsed.claimedAchievements : []
+          };
+        } catch (err) {
+          return defaultState();
+        }
+      }
+
+      let state = loadState();
+      let audioCtx = null;
+      let toastTimer = null;
+      let combo = 0;
+      let lastManualPush = 0;
+      let comboTimer = null;
+
+      const ACHIEVEMENTS = [
+        { id:'first', title:'Prvi sklek', desc:'Uradi 1 sklek', goal:1, reward:50, test:s=>s.pushups },
+        { id:'hundred', title:'Stotka!', desc:'Uradi 100 sklekova', goal:100, reward:250, test:s=>s.pushups },
+        { id:'thousand', title:'Mašina', desc:'Uradi 1.000 sklekova', goal:1000, reward:1000, test:s=>s.pushups },
+        { id:'rebirth1', title:'Novi početak', desc:'Izvrši prvi Rebirth', goal:1, reward:500, test:s=>s.rebirths },
+        { id:'pet5', title:'Čuvar ljubimaca', desc:'Sakupi 5 petova', goal:5, reward:400, test:s=>s.pets.length }
+      ];
+
+      function dateKey(date = new Date()) {
+        return date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
+      }
+
+      function claimDailyReward() {
+        const today = dateKey();
+        if (state.dailyClaimDate === today) return;
+        const yesterday = dateKey(new Date(Date.now() - 86400000));
+        state.dailyStreak = state.dailyClaimDate === yesterday ? state.dailyStreak + 1 : 1;
+        const reward = 250 + Math.min(state.dailyStreak - 1, 6) * 100;
+        state.coins += reward;
+        state.dailyClaimDate = today;
+        showToast('🎁 Dnevna nagrada: +' + reward.toLocaleString('sr-RS') + ' novčića!');
+        playSound(660, .18, 'sine');
+        saveState();
+        render();
+      }
+
+      function claimAchievementRewards() {
+        let changed = false;
+        for (const a of ACHIEVEMENTS) {
+          if (!state.claimedAchievements.includes(a.id) && a.test(state) >= a.goal) {
+            state.claimedAchievements.push(a.id);
+            state.coins += a.reward;
+            showToast('🏆 Dostignuće: ' + a.title + ' (+' + a.reward + ' 🪙)');
+            changed = true;
+          }
+        }
+        if (changed) saveState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Ignoriši greške kvota/privatnog moda
+        }
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function playSound(freq, duration, type) {
+        if (!state.soundOn) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type || 'triangle';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (err) {
+          // Bezbedno ignoriši audio greške
+        }
+      }
+
+      function getPetBonuses() {
+        let strPct = 0;
+        let coinPct = 0;
+        const equipped = state.pets.filter(p => state.equippedPetIds.includes(p.uid));
+        for (const p of equipped) {
+          if (p.type === 'str') strPct += p.bonus;
+          else if (p.type === 'coin') coinPct += p.bonus;
+          else if (p.type === 'both') {
+            strPct += p.bonus;
+            coinPct += p.bonus;
+          }
+        }
+        return { strPct, coinPct, equipped };
+      }
+
+      function getRebirthMult() {
+        return 1 + state.rebirths * 0.65;
+      }
+
+      function getRebirthReq() {
+        return Math.floor(250 * Math.pow(2.15, state.rebirths));
+      }
+
+      function getStrCost() {
+        return Math.floor(25 * Math.pow(1.42, state.strLvl - 1));
+      }
+
+      function getCoinCost() {
+        return Math.floor(30 * Math.pow(1.45, state.coinLvl - 1));
+      }
+
+      function getAutoCost() {
+        return Math.floor(120 * Math.pow(1.65, state.autoLvl));
+      }
+
+      function getPushupRewards() {
+        const { strPct, coinPct } = getPetBonuses();
+        const rMult = getRebirthMult();
+        const strGain = Math.max(1, Math.round(state.strLvl * rMult * (1 + strPct / 100)));
+        const coinGain = Math.max(1, Math.round(state.coinLvl * (1 + state.rebirths * 0.35) * (1 + coinPct / 100)));
+        return { strGain, coinGain };
+      }
+
+      function spawnFloatingText(text, x, y) {
+        const arena = document.getElementById('arena');
+        if (!arena) return;
+        const rect = arena.getBoundingClientRect();
+        const el = document.createElement('div');
+        el.className = 'floating-text';
+        el.textContent = text;
+        const left = typeof x === 'number' ? x - rect.left : rect.width * 0.5 + (Math.random() * 80 - 40);
+        const top = typeof y === 'number' ? y - rect.top : rect.height * 0.45;
+        el.style.left = left + 'px';
+        el.style.top = top + 'px';
+        arena.appendChild(el);
+        setTimeout(() => el.remove(), 900);
+      }
+
+      function doPushup(clientX, clientY, isAuto) {
+        const { strGain, coinGain } = getPushupRewards();
+        let finalStr = strGain;
+        let finalCoins = coinGain;
+        let critical = Math.random() < 0.06;
+        if (!isAuto) {
+          const now = Date.now();
+          combo = now - lastManualPush <= 1800 ? combo + 1 : 1;
+          lastManualPush = now;
+          clearTimeout(comboTimer);
+          comboTimer = setTimeout(() => { combo = 0; render(); }, 1900);
+        }
+        const comboBonus = !isAuto ? Math.min(50, Math.floor(combo / 5) * 5) : 0;
+        if (critical) {
+          finalStr *= 3;
+          finalCoins *= 3;
+          state.crits += 1;
+        }
+        finalCoins += Math.floor(finalCoins * comboBonus / 100);
+        state.pushups += 1;
+        state.strength += finalStr;
+        state.coins += finalCoins;
+        claimAchievementRewards();
+
+        const svg = document.getElementById('characterSvg');
+        if (svg) {
+          svg.classList.add('push-down');
+          setTimeout(() => svg.classList.remove('push-down'), 120);
+        }
+
+        if (!isAuto) {
+          playSound(240 + Math.random() * 60, 0.08, 'triangle');
+          spawnFloatingText((critical ? '💥 KRITIČNO! ' : '') + '+' + finalCoins + ' 🪙  +' + finalStr + ' 💪', clientX, clientY);
+        } else {
+          spawnFloatingText('+' + finalCoins + ' 🪙');
+        }
+
+        saveState();
+        render();
+      }
+
+      function pickPetFromEgg(eggKey) {
+        const cfg = EGG_CONFIG[eggKey];
+        if (!cfg || state.coins < cfg.cost) {
+          showToast('Nemaš dovoljno novčića za ovo jaje!');
+          return;
+        }
+        state.coins -= cfg.cost;
+
+        const totalWeight = cfg.pool.reduce((acc, item) => acc + item.w, 0);
+        let roll = Math.random() * totalWeight;
+        let chosenId = cfg.pool[0].tpl;
+        for (const item of cfg.pool) {
+          roll -= item.w;
+          if (roll <= 0) {
+            chosenId = item.tpl;
+            break;
+          }
+        }
+
+        const tpl = PET_TEMPLATES.find(p => p.id === chosenId) || PET_TEMPLATES[0];
+        const newPet = {
+          uid: 'pet_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          id: tpl.id,
+          name: tpl.name,
+          emoji: tpl.emoji,
+          rarity: tpl.rarity,
+          rLabel: tpl.rLabel,
+          type: tpl.type,
+          bonus: tpl.bonus
+        };
+
+        state.pets.unshift(newPet);
+        claimAchievementRewards();
+        if (state.equippedPetIds.length < 3) {
+          state.equippedPetIds.push(newPet.uid);
+        }
+
+        playSound(560, 0.18, 'sine');
+        showToast('Dobio si peta: ' + tpl.emoji + ' ' + tpl.name + ' (' + tpl.rLabel + ')!');
+        saveState();
+        render();
+      }
+
+      function toggleEquipPet(uid) {
+        const idx = state.equippedPetIds.indexOf(uid);
+        if (idx >= 0) {
+          state.equippedPetIds.splice(idx, 1);
+          showToast('Pet je skinut.');
+        } else {
+          if (state.equippedPetIds.length >= 3) {
+            showToast('Možeš opremiti najviše 3 peta!');
+            return;
+          }
+          state.equippedPetIds.push(uid);
+          showToast('Pet je opremljen!');
+        }
+        saveState();
+        render();
+      }
+
+      function doRebirth() {
+        const req = getRebirthReq();
+        if (state.strength < req) return;
+        state.rebirths += 1;
+        state.strength = 0;
+        claimAchievementRewards();
+        state.coins = Math.floor(state.coins * 0.25);
+        state.strLvl = 1;
+        state.coinLvl = 1;
+        state.autoLvl = 0;
+
+        playSound(440, 0.28, 'sawtooth');
+        const rank = RANKS[Math.min(state.rebirths, RANKS.length - 1)];
+        showToast('♻️ REBIRTH! Nova forma: ' + rank.name + '!');
+        saveState();
+        render();
+      }
+
+      function formatBonusLabel(pet) {
+        if (pet.type === 'str') return '+' + pet.bonus + '% 💪';
+        if (pet.type === 'coin') return '+' + pet.bonus + '% 🪙';
+        return '+' + pet.bonus + '% 💪/🪙';
+      }
+
+      function render() {
+        const { strPct, coinPct, equipped } = getPetBonuses();
+        const rank = RANKS[Math.min(state.rebirths, RANKS.length - 1)];
+
+        document.getElementById('coinsText').textContent = Math.floor(state.coins).toLocaleString('sr-RS');
+        document.getElementById('strengthText').textContent = Math.floor(state.strength).toLocaleString('sr-RS');
+        document.getElementById('rebirthText').textContent = state.rebirths;
+        document.getElementById('pushupsText').textContent = state.pushups.toLocaleString('sr-RS');
+        document.getElementById('comboText').textContent = 'x' + combo;
+        document.getElementById('critText').textContent = state.crits.toLocaleString('sr-RS');
+        document.getElementById('streakText').textContent = state.dailyStreak + ' dana';
+        const claimedToday = state.dailyClaimDate === dateKey();
+        document.getElementById('dailyBtn').disabled = claimedToday;
+        document.getElementById('dailyBtn').textContent = claimedToday ? 'Preuzeto ✓' : 'Preuzmi';
+        document.getElementById('dailyTitle').textContent = claimedToday ? 'Nagrada preuzeta!' : 'Čeka te dnevna nagrada';
+        document.getElementById('dailyDesc').textContent = claimedToday ? 'Vrati se sutra po novu nagradu.' : 'Osnovna nagrada: 250 novčića + bonus za niz.';
+        const achievementList = document.getElementById('achievementList');
+        achievementList.innerHTML = '';
+        for (const a of ACHIEVEMENTS) {
+          const unlocked = state.claimedAchievements.includes(a.id);
+          const progress = Math.min(a.goal, a.test(state));
+          const row = document.createElement('div');
+          row.className = 'achievement-row' + (unlocked ? ' done' : '');
+          row.innerHTML = `<div><strong>${unlocked ? '✓ ' : '🔒 '}${a.title}</strong><div class="mini-muted">${a.desc} · ${progress}/${a.goal}</div></div><strong>🪙 ${unlocked ? 'DOBIJENO' : a.reward}</strong>`;
+          achievementList.appendChild(row);
+        }
+
+        document.getElementById('rankBadge').textContent = 'Forma: ' + rank.name;
+        document.getElementById('strBonusTag').textContent = 'Snaga bonus: +' + strPct + '%';
+        document.getElementById('coinBonusTag').textContent = 'Novčići bonus: +' + coinPct + '%';
+        document.getElementById('autoTag').textContent = 'Auto: ' + state.autoLvl + '/s';
+        document.getElementById('soundBtn').textContent = state.soundOn ? '🔊 Zvuk: UKLJUČEN' : '🔇 Zvuk: ISKLJUČEN';
+
+        // Izgled lika prema rebirth nivou
+        const torso = document.getElementById('torsoShape');
+        const headband = document.getElementById('headband');
+        const aura = document.getElementById('auraRing');
+        const svg = document.getElementById('characterSvg');
+
+        if (torso) torso.setAttribute('fill', rank.color);
+        if (headband) headband.setAttribute('fill', rank.color);
+        if (aura) {
+          aura.style.background = rank.aura;
+          aura.style.width = (220 + state.rebirths * 24) + 'px';
+        }
+        if (svg) {
+          const isDown = svg.classList.contains('push-down');
+          svg.style.transform = isDown
+            ? `translateY(34px) scale(${rank.scaleX * 1.03}, ${rank.scaleY * 0.92})`
+            : `scale(${rank.scaleX}, ${rank.scaleY})`;
+        }
+
+        // Opremljeni petovi u areni
+        const stagePets = document.getElementById('equippedPetsStage');
+        stagePets.innerHTML = '';
+        for (const pet of equipped) {
+          const div = document.createElement('div');
+          div.className = 'stage-pet';
+          div.innerHTML = `<span>${pet.emoji}</span><span>${formatBonusLabel(pet)}</span>`;
+          stagePets.appendChild(div);
+        }
+
+        // Shop
+        const strCost = getStrCost();
+        const coinCost = getCoinCost();
+        const autoCost = getAutoCost();
+        document.getElementById('strLvl').textContent = state.strLvl;
+        document.getElementById('coinLvl').textContent = state.coinLvl;
+        document.getElementById('autoLvl').textContent = state.autoLvl;
+
+        const buyStrBtn = document.getElementById('buyStrBtn');
+        buyStrBtn.textContent = '🪙 ' + strCost;
+        buyStrBtn.disabled = state.coins < strCost;
+
+        const buyCoinBtn = document.getElementById('buyCoinBtn');
+        buyCoinBtn.textContent = '🪙 ' + coinCost;
+        buyCoinBtn.disabled = state.coins < coinCost;
+
+        const buyAutoBtn = document.getElementById('buyAutoBtn');
+        buyAutoBtn.textContent = '🪙 ' + autoCost;
+        buyAutoBtn.disabled = state.coins < autoCost;
+
+        // Rebirth
+        const req = getRebirthReq();
+        const pct = Math.min(100, (state.strength / req) * 100);
+        document.getElementById('rebirthMultText').textContent = 'x' + getRebirthMult().toFixed(2) + ' snaga';
+        document.getElementById('rebirthProgress').style.width = pct + '%';
+        document.getElementById('rebirthReqText').textContent = Math.floor(state.strength) + ' / ' + req;
+        document.getElementById('rebirthBtn').disabled = state.strength < req;
+
+        // Jaja dugmad
+        document.getElementById('eggCommonBtn').disabled = state.coins < EGG_CONFIG.common.cost;
+        document.getElementById('eggGoldBtn').disabled = state.coins < EGG_CONFIG.gold.cost;
+        document.getElementById('eggMythicBtn').disabled = state.coins < EGG_CONFIG.mythic.cost;
+
+        // Inventar petova
+        document.getElementById('equippedCountText').textContent = state.equippedPetIds.length + ' / 3';
+        const petsList = document.getElementById('petsList');
+        petsList.innerHTML = '';
+
+        if (state.pets.length === 0) {
+          petsList.innerHTML = '<div class="item-desc">Još nemaš petove. Otvori jaje iznad!</div>';
+        } else {
+          for (const pet of state.pets) {
+            const isEq = state.equippedPetIds.includes(pet.uid);
+            const card = document.createElement('div');
+            card.className = 'pet-card' + (isEq ? ' equipped' : '');
+            card.innerHTML = `
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:1.3rem;">${pet.emoji}</span>
+                <span class="rarity-${pet.rarity}" style="font-size:0.72rem; font-weight:900;">${pet.rLabel}</span>
+              </div>
+              <div style="font-weight:800; font-size:0.84rem;">${pet.name}</div>
+              <div style="font-size:0.75rem; color:#cbd5e1;">${formatBonusLabel(pet)}</div>
+              <div style="font-size:0.72rem; color:${isEq ? '#facc15' : '#94a3b8'}; font-weight:800;">
+                ${isEq ? '✓ Opremljen (klikni da skineš)' : 'Klikni da opremiš'}
+              </div>
+            `;
+            card.addEventListener('click', () => toggleEquipPet(pet.uid));
+            petsList.appendChild(card);
+          }
+        }
+      }
+
+      // Događaji
+      document.getElementById('pushBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        doPushup(e.clientX, e.clientY, false);
+      });
+
+      document.getElementById('arena').addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        doPushup(e.clientX, e.clientY, false);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && !e.repeat && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) {
+          e.preventDefault();
+          doPushup(undefined, undefined, false);
+        }
+      });
+
+      document.getElementById('soundBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.soundOn = !state.soundOn;
+        saveState();
+        render();
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const tab = btn.dataset.tab;
+          document.getElementById('tab-shop').style.display = tab === 'shop' ? 'flex' : 'none';
+          document.getElementById('tab-rebirth').style.display = tab === 'rebirth' ? 'flex' : 'none';
+          document.getElementById('tab-eggs').style.display = tab === 'eggs' ? 'flex' : 'none';
+        });
+      });
+
+      document.getElementById('buyStrBtn').addEventListener('click', () => {
+        const cost = getStrCost();
+        if (state.coins < cost) return;
+        state.coins -= cost;
+        state.strLvl += 1;
+        playSound(420, 0.1, 'triangle');
+        saveState();
+        render();
+      });
+
+      document.getElementById('buyCoinBtn').addEventListener('click', () => {
+        const cost = getCoinCost();
+        if (state.coins < cost) return;
+        state.coins -= cost;
+        state.coinLvl += 1;
+        playSound(480, 0.1, 'triangle');
+        saveState();
+        render();
+      });
+
+      document.getElementById('buyAutoBtn').addEventListener('click', () => {
+        const cost = getAutoCost();
+        if (state.coins < cost) return;
+        state.coins -= cost;
+        state.autoLvl += 1;
+        playSound(520, 0.12, 'triangle');
+        saveState();
+        render();
+      });
+
+      document.getElementById('rebirthBtn').addEventListener('click', doRebirth);
+      document.getElementById('dailyBtn').addEventListener('click', claimDailyReward);
+      document.getElementById('eggCommonBtn').addEventListener('click', () => pickPetFromEgg('common'));
+      document.getElementById('eggGoldBtn').addEventListener('click', () => pickPetFromEgg('gold'));
+      document.getElementById('eggMythicBtn').addEventListener('click', () => pickPetFromEgg('mythic'));
+
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        state = defaultState();
+        try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
+        showToast('Napredak je resetovan.');
+        render();
+      });
+
+      // Auto-sklek svake sekunde
+      setInterval(() => {
+        if (state.autoLvl > 0) {
+          for (let i = 0; i < state.autoLvl; i++) {
+            doPushup(undefined, undefined, true);
+          }
+        }
+      }, 1000);
+
+      render();
+    })();
+  </script>
+</body>
+</html>
